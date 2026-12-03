@@ -114,6 +114,10 @@ jobs:
           (cd "$stage/mac" && zip -qr "$stage/ccr-installer-macos.zip" ccr-installer)
           (cd "$stage/win" && zip -qr "$stage/ccr-installer-windows.zip" ccr-installer)
           (cd "$stage" && sha256sum ccr-installer-macos.zip ccr-installer-windows.zip > SHA256SUMS)
+          release_notes="$(
+            printf '%s\n\n' 'Download the archive for your operating system and follow the installer README. Install Claude Desktop and have an authorized Cirrascale Cosmo API key ready.'
+            sed -n '/^## Disclaimer$/,$p' "$project/README.md"
+          )"
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Cirrascale CCR installer ${GITHUB_REF_NAME#ccr-installer-}" \
-            --notes "Download the archive for your operating system and follow the CCR installer project README. Install Claude Desktop and have your Cirrascale Cosmo API key ready." \
+            --notes "$release_notes" \
             "$stage/ccr-installer-macos.zip" "$stage/ccr-installer-windows.zip" "$stage/SHA256SUMS"

@@ -10,17 +10,17 @@ The installer reproduces the same routing and model settings on another machine,
 
 ## Install
 
-You need a Cirrascale Cosmo API key and access to this private repository. Install Claude Desktop first, then fully quit Claude Desktop and any running CCR instance. [Claude Desktop download](https://claude.com/download)
+You need an authorized Cirrascale Cosmo API key. Install Claude Desktop first, then fully quit Claude Desktop and any running CCR instance. [Claude Desktop download](https://claude.com/download)
 
-Choose the **macOS** archive for Apple Silicon or Intel, or the **Windows** archive for Windows x64. Open the extracted folder and run `install-macos.command` on macOS or `install-windows.cmd` on Windows. The Windows installer may show a CCR installation wizard. Leave CCR closed after the wizard finishes. [Installer release](https://github.com/bryantmcgill/cirrascale/releases/tag/ccr-installer-v0.1.1)
+Choose the **macOS** archive for Apple Silicon or Intel, or the **Windows** archive for Windows x64. Open the extracted folder and run `install-macos.command` on macOS or `install-windows.cmd` on Windows. The Windows installer may show a CCR installation wizard. Leave CCR closed after the wizard finishes. [Installer release and SHA-256 checksums](https://github.com/bryantmcgill/cirrascale/releases/tag/ccr-installer-v0.1.2)
 
-Alternatively, use these commands with GitHub CLI signed into an account with repository access. [GitHub CLI installation](https://cli.github.com/)
+You can also download and launch the installer from a terminal.
 
 ### macOS Terminal
 
 ```bash
 stage="$(mktemp -d)"
-gh release download ccr-installer-v0.1.1 -R bryantmcgill/cirrascale -p ccr-installer-macos.zip -D "$stage" &&
+curl -fsSL 'https://github.com/bryantmcgill/cirrascale/releases/download/ccr-installer-v0.1.2/ccr-installer-macos.zip' -o "$stage/ccr-installer-macos.zip" &&
   unzip -q "$stage/ccr-installer-macos.zip" -d "$stage" &&
   /bin/bash "$stage/ccr-installer/install-macos.command"
 ```
@@ -30,9 +30,9 @@ gh release download ccr-installer-v0.1.1 -R bryantmcgill/cirrascale -p ccr-insta
 ```powershell
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('cirrascale-ccr-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
-gh release download ccr-installer-v0.1.1 -R bryantmcgill/cirrascale -p ccr-installer-windows.zip -D $stage
-if ($LASTEXITCODE -ne 0) { throw 'Could not download the private installer release.' }
-Expand-Archive -LiteralPath (Join-Path $stage 'ccr-installer-windows.zip') -DestinationPath $stage
+$archive = Join-Path $stage 'ccr-installer-windows.zip'
+Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/bryantmcgill/cirrascale/releases/download/ccr-installer-v0.1.2/ccr-installer-windows.zip' -OutFile $archive -ErrorAction Stop
+Expand-Archive -LiteralPath $archive -DestinationPath $stage -ErrorAction Stop
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path $stage 'ccr-installer\install-windows.ps1')
 ```
 
@@ -67,3 +67,9 @@ GitHub Actions tests the official CCR binary with a mock Cirrascale endpoint on 
 ## License
 
 The installer code and documentation are available under the [MIT License](LICENSE). Upstream applications and services are governed by their own terms. Cosmo Crab is this project’s mascot.
+
+## Disclaimer
+
+This is an unofficial, independent release. Cirrascale, Anthropic, and the upstream Claude Code Router maintainers are separate third parties and have provided no sponsorship, endorsement, or support for this release.
+
+The installer is provided as is, without warranty. Use it at your own risk. To the fullest extent permitted by applicable law, the project authors, contributors, and distributors assume no liability for claims, damages, or losses arising from installation or use. References to third-party products and services create no warranty or undertaking by their providers. Their own terms apply.
