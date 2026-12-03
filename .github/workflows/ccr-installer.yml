@@ -103,11 +103,14 @@ jobs:
         run: |
           project="$PWD/projects/ccr-installer"
           stage="$(mktemp -d)"
-          mkdir -p "$stage/mac/ccr-installer" "$stage/win/ccr-installer"
+          for platform in mac win; do
+            package="$stage/$platform/ccr-installer"
+            mkdir -p "$package/assets"
+            install -m 644 "$project/configure.cjs" "$project/README.md" "$project/LICENSE" "$package/"
+            install -m 644 "$project/assets/cosmo-crab.png" "$package/assets/"
+          done
           install -m 755 "$project/install-macos.command" "$stage/mac/ccr-installer/"
-          install -m 644 "$project/configure.cjs" "$project/README.md" "$stage/mac/ccr-installer/"
-          install -m 644 "$project/configure.cjs" "$project/README.md" \
-            "$project/install-windows.ps1" "$project/install-windows.cmd" "$stage/win/ccr-installer/"
+          install -m 644 "$project/install-windows.ps1" "$project/install-windows.cmd" "$stage/win/ccr-installer/"
           (cd "$stage/mac" && zip -qr "$stage/ccr-installer-macos.zip" ccr-installer)
           (cd "$stage/win" && zip -qr "$stage/ccr-installer-windows.zip" ccr-installer)
           (cd "$stage" && sha256sum ccr-installer-macos.zip ccr-installer-windows.zip > SHA256SUMS)
