@@ -1,0 +1,10 @@
+.DS_Store
+*.zip
+*.exe
+*.dmg
+*.sqlite*
+*.log
+.env
+.env.*
+node_modules/
+dist/

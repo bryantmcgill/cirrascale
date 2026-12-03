@@ -1,0 +1,116 @@
+name: CCR installer
+
+on:
+  pull_request:
+    paths:
+      - projects/ccr-installer/**
+      - .github/workflows/ccr-installer.yml
+  push:
+    tags:
+      - ccr-installer-v*
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Apple Silicon
+            runner: macos-15
+            asset: Claude-Code-Router_3.1.6-mac-Apple-Silicon-arm64.zip
+            digest: 91859b5cabdbfe95732b01c98a3a35d9b0e1c6ec69318e86ad78c3eb7fe32316
+          - target: Intel
+            runner: macos-15-intel
+            asset: Claude-Code-Router_3.1.6-mac-Intel-x64.zip
+            digest: cbf8c243e4eab65e69cf2b86cdd5cfdf0de61e1696fcdc674345356cc581b0d7
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the bundled macOS CCR runtime
+        env:
+          CCR_ASSET: ${{ matrix.asset }}
+          CCR_SHA256: ${{ matrix.digest }}
+        run: |
+          bash -n projects/ccr-installer/install-macos.command
+          stage="$(mktemp -d)"
+          curl -fLsS --retry 2 --max-time 180 \
+            "https://github.com/musistudio/claude-code-router/releases/download/v3.1.6/$CCR_ASSET" -o "$stage/ccr.zip"
+          printf '%s  %s\n' "$CCR_SHA256" "$stage/ccr.zip" | shasum -a 256 -c -
+          ditto -x -k "$stage/ccr.zip" "$stage"
+          ccr="$stage/Claude Code Router.app/Contents/MacOS/Claude Code Router"
+          ELECTRON_RUN_AS_NODE=1 "$ccr" projects/ccr-installer/test/ccr-smoke.cjs "$ccr"
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the bundled Windows CCR runtime
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens = $null
+          $parseErrors = $null
+          $script = (Resolve-Path 'projects/ccr-installer/install-windows.ps1').Path
+          [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors) { throw ($parseErrors | Out-String) }
+          $stage = Join-Path $env:RUNNER_TEMP ('ccr-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          $installer = Join-Path $stage 'ccr.exe'
+          curl.exe -fLsS --retry 2 --max-time 180 'https://github.com/musistudio/claude-code-router/releases/download/v3.1.6/Claude-Code-Router_3.1.6.exe' -o $installer
+          if ($LASTEXITCODE -ne 0) { throw 'CCR download failed' }
+          $expected = 'cecccf5aed03b56d864f8a6222f1043aeb9a288dcfaa1ce4d564ee9c69a9d33a'
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne $expected) { throw 'CCR checksum mismatch' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          & $sevenZip e $installer 'app-64.7z' -r "-o$stage" -y
+          if ($LASTEXITCODE -ne 0) { throw 'Could not find app-64.7z in the vendor installer' }
+          & $sevenZip x (Join-Path $stage 'app-64.7z') "-o$stage\app" -y
+          if ($LASTEXITCODE -ne 0) { throw 'Could not unpack the vendor app bundle' }
+          $ccr = Join-Path $stage 'app\Claude Code Router.exe'
+          $test = (Resolve-Path 'projects/ccr-installer/test/ccr-smoke.cjs').Path
+          $env:ELECTRON_RUN_AS_NODE = '1'
+          $process = Start-Process -FilePath $ccr -ArgumentList ('"{0}" "{1}"' -f $test, $ccr) -Wait -PassThru `
+            -RedirectStandardOutput (Join-Path $stage 'test.stdout') -RedirectStandardError (Join-Path $stage 'test.stderr')
+          Get-Content (Join-Path $stage 'test.stdout')
+          Get-Content (Join-Path $stage 'test.stderr')
+          if ($process.ExitCode -ne 0) { throw "Windows integration test failed with exit $($process.ExitCode)" }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/ccr-installer-v')
+    needs: [macos, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package and publish tested installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          project="$PWD/projects/ccr-installer"
+          stage="$(mktemp -d)"
+          mkdir -p "$stage/mac/ccr-installer" "$stage/win/ccr-installer"
+          install -m 755 "$project/install-macos.command" "$stage/mac/ccr-installer/"
+          install -m 644 "$project/configure.cjs" "$project/README.md" "$stage/mac/ccr-installer/"
+          install -m 644 "$project/configure.cjs" "$project/README.md" \
+            "$project/install-windows.ps1" "$project/install-windows.cmd" "$stage/win/ccr-installer/"
+          (cd "$stage/mac" && zip -qr "$stage/ccr-installer-macos.zip" ccr-installer)
+          (cd "$stage/win" && zip -qr "$stage/ccr-installer-windows.zip" ccr-installer)
+          (cd "$stage" && sha256sum ccr-installer-macos.zip ccr-installer-windows.zip > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Cirrascale CCR installer ${GITHUB_REF_NAME#ccr-installer-}" \
+            --notes "Download the archive for your operating system and follow the CCR installer project README. Install Claude Desktop and have your Cirrascale Cosmo API key ready." \
+            "$stage/ccr-installer-macos.zip" "$stage/ccr-installer-windows.zip" "$stage/SHA256SUMS"
