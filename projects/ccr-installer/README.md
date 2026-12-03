@@ -1,10 +1,10 @@
-# Cirrascale CCR installer
+# Cosmo Crab Router
 
 <img src="assets/cosmo-crab.png" alt="Cosmo Crab, a pixel-art cloud crab with a galaxy swirl on its shell" width="192" align="right">
 
-**Cirrascale Cosmo in Claude Desktop, with a 1M-token context window.**
+An unofficial installer that connects Claude Desktop to Cirrascale Cosmo through Claude Code Router.
 
-Install Claude Desktop, run the macOS or Windows setup, and enter your Cosmo API key locally. The installer configures a dedicated **Claude Cosmo** profile in Claude Code Router (CCR) and sets Claude Desktop to prefer the 1M option. Standalone Codex keeps its OpenAI settings.
+Install Claude Desktop, run the macOS or Windows setup, and enter your Cosmo API key locally. The installer configures a dedicated **Claude Cosmo** profile in Claude Code Router (CCR) and sets Claude Desktop to prefer the 1M-token context window. Standalone Codex keeps its OpenAI settings.
 
 The installer reproduces the same routing and model settings on another machine, which is useful for long coding sessions and large repositories. Setup verifies the route and the 1M model before reporting success. In a fresh Code session, `/context` shows the window Claude Desktop actually selected.
 

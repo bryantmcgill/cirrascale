@@ -4,7 +4,7 @@ Community tools for working with Cirrascale-hosted models.
 
 | Project | Purpose |
 | --- | --- |
-| [CCR installer](projects/ccr-installer/) | Set up and verify a 1M Cirrascale Cosmo connection in Claude Desktop on macOS and Windows. |
+| [Cosmo Crab Router](projects/ccr-installer/) | Unofficial installer for a 1M Cirrascale Cosmo connection in Claude Desktop on macOS and Windows. |
 
 Each project lives under `projects/` and uses its own release tags.
 
