@@ -10,6 +10,8 @@ The installer reproduces the same routing and model settings on another machine,
 
 ## Install
 
+**CCR already installed on Windows?** Follow the [step-by-step manual Windows setup](docs/windows-manual-setup.md).
+
 You need an authorized Cirrascale Cosmo API key. Install Claude Desktop first, then fully quit Claude Desktop and any running CCR instance. [Claude Desktop download](https://claude.com/download)
 
 Choose the **macOS** archive for Apple Silicon or Intel, or the **Windows** archive for Windows x64. Open the extracted folder and run `install-macos.command` on macOS or `install-windows.cmd` on Windows. The Windows installer may show a CCR installation wizard. Leave CCR closed after the wizard finishes. [Installer release and SHA-256 checksums](https://github.com/bryantmcgill/cirrascale/releases/tag/ccr-installer-v0.1.2)
