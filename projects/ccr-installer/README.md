@@ -1,4 +1,4 @@
-# Cosmo Crab Router
+# Cosmo Crab Router (CCR)
 
 <img src="assets/cosmo-crab.png" alt="Cosmo Crab, a pixel-art cloud crab with a galaxy swirl on its shell" width="192" align="right">
 
