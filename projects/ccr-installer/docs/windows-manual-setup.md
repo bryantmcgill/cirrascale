@@ -4,6 +4,23 @@ Connect Claude Desktop to Cirrascale Cosmo through the Claude Code Router (CCR) 
 
 ## 1. Add the Cirrascale provider
 
+If `Cosmo Direct Cirrascale-AI` already exists in **CCR → Providers**, check it against the manual settings below and edit that entry as needed. For a new provider, use the import or enter the settings by hand.
+
+### Import the provider
+
+Open CCR Desktop, then paste this into Windows PowerShell. It reads the public JSON from GitHub and opens CCR’s provider import form. [View the provider manifest](cirrascale-ccr-provider.json) · [CCR provider import documentation](https://github.com/musistudio/claude-code-router/blob/v3.1.6/docs/src/content/docs/en/configuration/provider-deeplink.md)
+
+```powershell
+$manifestUrl = 'https://raw.githubusercontent.com/bryantmcgill/cirrascale/main/projects/ccr-installer/docs/cirrascale-ccr-provider.json'
+$manifest = (Invoke-WebRequest -Uri $manifestUrl -UseBasicParsing -ErrorAction Stop).Content | ConvertFrom-Json -ErrorAction Stop
+$payload = $manifest.provider | ConvertTo-Json -Depth 10 -Compress
+Start-Process -FilePath ('ccr://provider?payload=' + [Uri]::EscapeDataString($payload))
+```
+
+In **Import Provider**, review the endpoint and model, enter your authorized Cirrascale Cosmo API key, and save. The manifest sets both context limits to `1000000` and pins the override. Use **Check Connection** for `Cirrascale-AI`, then continue to the Claude profile in step 2. If Windows cannot open the `ccr://` link, enter the same settings by hand.
+
+### Enter the provider settings by hand
+
 In **CCR → Providers**, select **Add Provider** and choose **Other / custom API endpoint**. If the provider already exists, edit that entry.
 
 | Field | Value |
@@ -31,11 +48,17 @@ For a dedicated Cosmo setup, open **Global Routing**, enable the **Claude Code**
 
 ## 3. Start CCR and launch Claude Desktop
 
-1. Start or resume the gateway from CCR’s top bar. The endpoint should show **Running** at `http://127.0.0.1:3456`. Keep CCR open.
+1. Start or resume the gateway from CCR’s top bar. The endpoint should show **Running**, normally at `http://127.0.0.1:3456`. Keep CCR open.
 2. Fully quit any running Claude Desktop instance through its **Quit** or **Exit** command. Check the Windows system tray if the app stays open there.
 3. In **CCR → Agent Profiles → Claude Cosmo**, select **Start App**. In the resulting Claude Desktop window, open **Code** and start a fresh session.
 
 If CCR reports **Claude App was not found**, open Claude Desktop once from the Windows Start menu and quit it completely. Try **Start App** again. If CCR still cannot discover it, use the installed Claude Desktop executable in the profile's **App path** field if available. CCR 3.1.6 also accepts `CLAUDE_APP_PATH` in CCR's own launch environment. [CCR Windows app discovery and profile launch](https://github.com/musistudio/claude-code-router/blob/v3.1.6/packages/core/src/agents/claude-app/launch.ts)
+
+### If Claude requests are missing from CCR Logs
+
+1. In PowerShell, run `Invoke-RestMethod 'http://127.0.0.1:3456/health'`. Use the port shown in CCR if it differs. A successful response confirms CCR is listening. Run **Providers → Check Connection** for `Cirrascale-AI` to test the separate connection from CCR to Cirrascale. [CCR verification guide](https://github.com/musistudio/claude-code-router/blob/v3.1.6/docs/src/content/docs/en/guides/install.md#verify-the-installation)
+2. If you are testing Claude Code **in PowerShell**, use **CLI & APP** for the profile’s entry mode and run the command copied from the profile’s terminal button. For **Claude Desktop**, use the profile’s play button and test from a fresh Code session. The **Only opened from CCR** scope applies the profile to those CCR launches. [CCR Claude Code launch modes](https://github.com/musistudio/claude-code-router/blob/v3.1.6/docs/src/content/docs/en/configuration/agents/claude-code.md#open-and-use)
+3. If both connection checks pass but a new Desktop prompt produces no entry with request logging enabled, open **Developer → Configure Third-Party Inference** in the CCR-launched Claude window. Confirm the active **Connection** uses **Gateway** and the base URL matches the loopback address shown in CCR. Use **Test connection** in Claude if available. Keep the CCR-managed gateway credential in Claude and the Cirrascale key in **CCR → Providers**. [Claude Desktop connection settings](https://claude.com/docs/third-party/claude-desktop/in-app-configuration)
 
 ## 4. Enable and verify 1M context
 
@@ -62,11 +85,11 @@ For the isolated configuration, use the profile’s actual folder ID. If CCR use
 | Symptom | First check |
 | --- | --- |
 | The provider test returns 401 or 403 | Re-enter the authorized Cosmo key in **CCR → Providers** and confirm the API base URL. |
-| The gateway is unavailable | Start or resume CCR. In PowerShell, `Invoke-RestMethod 'http://127.0.0.1:3456/health'` checks the listener with no key. |
+| The gateway is unavailable | Start or resume CCR and run the [listener check](#if-claude-requests-are-missing-from-ccr-logs). |
 | Claude Desktop opens with the regular Claude models | Fully exit that instance and reopen **Claude Cosmo** using **Start App** in CCR. |
 | Replies work and the window shows 200K | Confirm the exact provider pin, the active third-party 1M preference, and a fresh Code session. |
 
-When sharing diagnostics, send the failing step, exact error, CCR version, and model name. Keep credentials and complete configuration files on the Windows machine.
+When sharing diagnostics, include whether you used Desktop or PowerShell, the `/health` result, whether the prompt appeared in CCR Logs, the exact error, and the CCR version. Keep credentials and complete configuration files on the Windows machine.
 
 ## Disclaimer
 

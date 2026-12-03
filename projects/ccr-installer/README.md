@@ -10,7 +10,7 @@ The installer reproduces the same routing and model settings on another machine,
 
 ## Install
 
-**CCR already installed on Windows?** Follow the [step-by-step manual Windows setup](docs/windows-manual-setup.md).
+**CCR already installed on Windows?** The [Windows setup guide](docs/windows-manual-setup.md) covers [provider import](docs/windows-manual-setup.md#import-the-provider), manual setup, and [gateway troubleshooting](docs/windows-manual-setup.md#if-claude-requests-are-missing-from-ccr-logs).
 
 You need an authorized Cirrascale Cosmo API key. Install Claude Desktop first, then fully quit Claude Desktop and any running CCR instance. [Claude Desktop download](https://claude.com/download)
 

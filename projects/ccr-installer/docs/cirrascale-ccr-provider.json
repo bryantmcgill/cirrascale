@@ -1,0 +1,15 @@
+{
+  "provider": {
+    "name": "Cosmo Direct Cirrascale-AI",
+    "base_url": "https://cosmo.cirrascale.ai/api",
+    "protocol": "openai_chat_completions",
+    "models": ["Cirrascale-AI"],
+    "modelMetadata": {
+      "Cirrascale-AI": {
+        "contextWindow": 1000000,
+        "maxContextWindow": 1000000,
+        "contextWindowPinned": true
+      }
+    }
+  }
+}
